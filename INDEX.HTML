@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LostFound - Reuniting People With Their Belongings</title>
+ 
+  <!-- Tailwind (utility helpers only) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+ 
+  <!-- Icons: inline SVG, no font files needed -->
+  <script src="icons.js"></script>
+  <style>
+    .svg-icon { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; }
+    .svg-icon svg { width:1em; height:1em; fill:currentColor; display:block; }
+  </style>
+ 
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+ 
+  <!-- Tailwind font config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans:    ['Space Grotesk', 'sans-serif'],
+            display: ['Syne', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+ 
+  <!-- App styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     NAVIGATION
+═══════════════════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" onclick="showPage('home')" class="logo">
+      <div class="logo-icon"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M302.8 312C334.9 271.9 408 174.6 408 120C408 53.7 354.3 0 288 0S168 53.7 168 120c0 54.6 73.1 151.9 105.2 192c7.7 9.6 22 9.6 29.6 0zM288 168a40 40 0 1 1 0-80 40 40 0 1 1 0 80zM1.2 456.9C-4.9 446.7 2.4 432 16 432H128v32 16H16c-5.9 0-11.4-3.2-14.8-8l-1.1-2 1.1 2 .9 1.4-.9-1.4zM128 464v-32h64-64zm336 0v32H256v-32h208zM464 432h112c13.6 0 20.9 14.7 14.8 24.9L576 464H464v-32z"/></svg></span></div>
+      <span class="logo-text">LostFound</span>
+    </a>
+ 
+    <div class="nav-links" id="navLinks">
+      <button onclick="showPage('home')"                     class="nav-link active" data-page="home">Home</button>
+      <button onclick="showPage('browse')"                   class="nav-link"        data-page="browse">Browse</button>
+      <button onclick="showPage('report')"                   class="nav-link"        data-page="report">Report</button>
+      <button onclick="checkAuthAndShowPage('dashboard')"    class="nav-link"        data-page="dashboard">Dashboard</button>
+      <button onclick="showPage('messages')"                 class="nav-link"        data-page="messages">Messages</button>
+    </div>
+ 
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="Toggle dark mode">
+        <span class="svg-icon" id="themeIcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.2c-6.3-.3-12.6-.4-19-.4z"/></svg></span>
+      </button>
+      <span id="userDisplay" style="font-size:13px;color:var(--text2);display:none;"></span>
+      <button onclick="toggleAuthModal()"  id="authBtn"    class="btn btn-primary btn-sm">Login</button>
+      <button onclick="logout()"           id="logoutBtn"  class="btn btn-ghost btn-sm" style="display:none;">Logout</button>
+      <button onclick="resetAllData()"     class="btn btn-ghost btn-sm" title="Reset demo data" style="color:var(--text3);">
+        <span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M386.3 160H336c-17.7 0-32 14.3-32 32s14.3 32 32 32H464c17.7 0 32-14.3 32-32V64c0-17.7-14.3-32-32-32s-32 14.3-32 32v51.2L414.4 97.6c-87.5-87.5-229.3-87.5-316.8 0s-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3s163.8-62.5 226.3 0L386.3 160z"/></svg></span> Reset Data
+      </button>
+      <button onclick="toggleMobileMenu()" class="theme-toggle" id="menuBtn">
+        <span class="svg-icon" id="menuIcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+      </button>
+    </div>
+  </div>
+</nav>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     MOBILE MENU
+═══════════════════════════════════════════════════════════ -->
+<div id="mobileMenu" class="mobile-menu">
+  <div style="display:flex;flex-direction:column;gap:4px;">
+    <button onclick="showPage('home');closeMobileMenu();"                  class="nav-link" style="text-align:left;justify-content:flex-start;"><span class="svg-icon" style="width:20px;color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M575.8 255.5c0 18-15 32.1-32 32.1l-32 0 .7 160.2c0 2.7-.2 5.4-.5 8.1l0 16.2c0 22.1-17.9 40-40 40l-16 0c-1.1 0-2.2 0-3.3-.1c-1.4.1-2.8.1-4.2.1L416 512l-24 0c-22.1 0-40-17.9-40-40l0-24 0-64c0-17.7-14.3-32-32-32l-64 0c-17.7 0-32 14.3-32 32l0 64 0 24c0 22.1-17.9 40-40 40l-24 0-31.9 0c-1.5 0-3-.1-4.5-.2c-1.2.1-2.4.2-3.6.2l-16 0c-22.1 0-40-17.9-40-40l0-112c0-.9 0-1.9.1-2.8l0-69.7-32 0c-18 0-32-14-32-32.1c0-9 3-17 10-24L266.4 8c7-7 15-8 22-8s15 2 21 7L564.8 231.5c8 7 12 15 11 24z"/></svg></span> Home</button>
+    <button onclick="showPage('browse');closeMobileMenu();"                class="nav-link" style="text-align:left;justify-content:flex-start;"><span class="svg-icon" style="width:20px;color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 224zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM192 384c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 384zM16 392l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24z"/></svg></span> Browse</button>
+    <button onclick="showPage('report');closeMobileMenu();"                class="nav-link" style="text-align:left;justify-content:flex-start;"><span class="svg-icon" style="width:20px;color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64L0 448c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-288-128 0c-17.7 0-32-14.3-32-32L224 0 64 0zM256 0l0 128 128 0L256 0zM112 256l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16zm0 64l160 0c8.8 0 16 7.2 16 16s-7.2 16-16 16l-160 0c-8.8 0-16-7.2-16-16s7.2-16 16-16z"/></svg></span> Report Item</button>
+    <button onclick="checkAuthAndShowPage('dashboard');closeMobileMenu();" class="nav-link" style="text-align:left;justify-content:flex-start;"><span class="svg-icon" style="width:20px;color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M32 32c17.7 0 32 14.3 32 32l0 336 336 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 464c-17.7 0-32-14.3-32-32L0 64C0 46.3 14.3 32 32 32zm96 208c0-17.7 14.3-32 32-32l0 128c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-128zm128-64c17.7 0 32 14.3 32 32l0 160c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-160c0-17.7 14.3-32 32-32zm96-96c17.7 0 32 14.3 32 32l0 256c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32z"/></svg></span> Dashboard</button>
+    <button onclick="showPage('messages');closeMobileMenu();"              class="nav-link" style="text-align:left;justify-content:flex-start;"><span class="svg-icon" style="width:20px;color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path d="M208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 38.6 14.7 74.3 39.6 103.4c-3.5 9.4-8.7 17.7-14.2 24.7c-4.8 6.2-9.7 11-13.3 14.3c-1.8 1.6-3.3 2.9-4.3 3.7c-.5.4-.9.7-1.1.8l-.3.2c-4.6 3.1-6.4 8.8-4.4 13.9c2.1 5.2 7.2 8.4 12.7 7.8c3.1-.3 6.2-.7 9.3-1.3c3.1-.5 6.2-1.2 9.3-1.9c18.1-4.3 34.6-12.1 47.1-20.3c17.3 7.6 37.2 13.1 58.2 16.6c-9.4-14.4-14.8-31.3-14.8-49.3c0-2.9.1-5.7.3-8.5c-1.3-1.4-2.6-2.8-3.8-4.3zM432 480c21-3.5 40.9-9 58.2-16.6c12.5 8.2 29 16 47.1 20.3c3.1.7 6.2 1.4 9.3 1.9c3.1.6 6.2 1 9.3 1.3c5.5.6 10.6-2.6 12.7-7.8c2-5.1.2-10.8-4.4-13.9l-.3-.2c-.2-.1-.6-.4-1.1-.8c-1-.8-2.5-2-4.3-3.7c-3.6-3.3-8.5-8.1-13.3-14.3c-5.5-7-10.7-15.4-14.2-24.7c24.9-29 39.6-64.7 39.6-103.4c0-92.8-84.9-168.9-192.6-175.5c.4 5.1.6 10.3.6 15.5c0 88.4-72.6 160-162.3 175.5C200.3 416.1 312.3 480 432 480z"/></svg></span> Messages</button>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     AUTH MODAL
+═══════════════════════════════════════════════════════════ -->
+<div id="authModal" class="modal">
+  <div class="modal-backdrop" onclick="toggleAuthModal()"></div>
+  <div class="modal-content" style="max-width:420px;">
+    <div style="padding:2rem;">
+      <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:var(--text);margin-bottom:1.5rem;" id="authTitle">Login</h2>
+      <form id="authForm" onsubmit="handleAuth(event)" style="display:flex;flex-direction:column;gap:14px;">
+        <div id="registerFields" style="display:none;">
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Full Name</label>
+          <input type="text" id="fullName" placeholder="Your name">
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Password</label>
+          <input type="password" id="authPassword" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+          <span id="authSubmitText">Login</span>
+        </button>
+      </form>
+      <div style="margin-top:1.25rem;text-align:center;">
+        <span style="font-size:13px;color:var(--text2);" id="authToggleText">Don't have an account?</span>
+        <button onclick="toggleAuthMode()" style="margin-left:6px;font-size:13px;font-weight:600;color:var(--accent);background:none;border:none;cursor:pointer;" id="authToggleBtn">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     LIGHTBOX
+═══════════════════════════════════════════════════════════ -->
+<div id="lightbox" class="lightbox">
+  <button class="lb-btn lb-close" onclick="closeLightbox()"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span></button>
+  <button class="lb-btn lb-prev"  onclick="prevLb()"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></span></button>
+  <img id="lbImg" src="" alt="" class="lightbox-img">
+  <button class="lb-btn lb-next"  onclick="nextLb()"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></span></button>
+  <div class="lb-counter"><span id="lbCounter">1 / 1</span></div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     HOME PAGE
+═══════════════════════════════════════════════════════════ -->
+<div id="homePage" class="page active">
+ 
+  <!-- Hero -->
+  <section class="hero-bg" style="padding:5rem 0 4rem;">
+    <div style="max-width:1100px;margin:0 auto;padding:0 1.5rem;text-align:center;">
+      <div style="margin-bottom:1rem;">
+        <span class="hero-tag"><span class="svg-icon" style="font-size:11px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/></svg></span> Community-Powered</span>
+      </div>
+      <h1 style="font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2.4rem,5vw,4.2rem);line-height:1.1;color:var(--text);margin-bottom:1rem;">
+        Reunite with your<br><span style="color:var(--accent);">lost belongings</span>
+      </h1>
+      <p style="font-size:16px;color:var(--text2);max-width:520px;margin:0 auto 2rem;line-height:1.65;">
+        A simple platform connecting people with their lost items. Report, browse, and help reconnect communities.
+      </p>
+ 
+      <!-- Search bar -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:10px;max-width:680px;margin:0 auto 2.5rem;">
+        <form onsubmit="performSearch(event)" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:180px;position:relative;">
+            <span class="svg-icon" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg></span>
+            <input type="text" id="heroSearch" placeholder="Search lost items..." style="padding-left:36px;background:var(--surface);border-color:var(--border);">
+          </div>
+          <select id="heroCategory" style="min-width:140px;background:var(--surface);">
+            <option value="">All Categories</option>
+            <option value="electronics">Electronics</option>
+            <option value="documents">Documents</option>
+            <option value="jewelry">Jewelry</option>
+            <option value="clothing">Clothing</option>
+            <option value="bags">Bags</option>
+            <option value="keys">Keys</option>
+            <option value="pets">Pets</option>
+            <option value="other">Other</option>
+          </select>
+          <button type="submit" class="btn btn-primary"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg></span> Search</button>
+        </form>
+      </div>
+ 
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:400px;margin:0 auto;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+          <div class="stat-num" style="font-size:28px;color:var(--accent);" id="totalItems">0</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px;">Total</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+          <div class="stat-num" style="font-size:28px;color:var(--red);" id="lostCount">0</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px;">Lost</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+          <div class="stat-num" style="font-size:28px;color:var(--green);" id="foundCount">0</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px;">Found</div>
+        </div>
+      </div>
+    </div>
+  </section>
+ 
+  <!-- How it works + recent listings -->
+  <section style="max-width:1100px;margin:0 auto;padding:4rem 1.5rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:4rem;">
+      <div class="card" style="padding:1.5rem;">
+        <div style="width:44px;height:44px;background:var(--red-soft);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;"><span class="svg-icon" style="color:var(--red);font-size:18px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M368.4 18.3L312.7 74.1 437.9 199.3l55.7-55.7c21.9-21.9 21.9-57.3 0-79.2L447.6 18.3c-21.9-21.9-57.3-21.9-79.2 0zM288 94.6l-9.2 2.8L134.7 140.6c-19.9 6-35.7 21.2-42.3 41L3.8 445.8c-3.8 11.3-1 23.8 7.3 32.4L164.7 324.7c-3-6.3-4.7-13.3-4.7-20.7c0-26.5 21.5-48 48-48s48 21.5 48 48s-21.5 48-48 48c-7.4 0-14.4-1.7-20.7-4.7L33.7 500.9c8.6 8.3 21.1 11.2 32.4 7.3l264.3-88.6c19.8-6.6 35-22.4 41-42.3l43.2-144.1 2.8-9.2L288 94.6z"/></svg></span></div>
+        <h3 style="font-weight:700;font-size:16px;margin-bottom:6px;">Report</h3>
+        <p style="font-size:13px;color:var(--text2);line-height:1.6;">Submit details about your lost or found item with multiple photos</p>
+      </div>
+      <div class="card" style="padding:1.5rem;">
+        <div style="width:44px;height:44px;background:var(--accent2-soft);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;"><span class="svg-icon" style="color:var(--accent2);font-size:18px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M192 64c0-17.7-14.3-32-32-32H96C78.3 32 64 46.3 64 64v64H192V64zM384 128V64c0-17.7-14.3-32-32-32H288c-17.7 0-32 14.3-32 32v64H384zm96-64v64h128V64c0-17.7-14.3-32-32-32H480c-17.7 0-32 14.3-32 32zm0 128c0 35.3 28.7 64 64 64s64-28.7 64-64H480zm-288 0c0 35.3 28.7 64 64 64s64-28.7 64-64H192zm-192 0c0 35.3 28.7 64 64 64s64-28.7 64-64H0zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64h128c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H64zm320 0c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H512c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H384z"/></svg></span></div>
+        <h3 style="font-weight:700;font-size:16px;margin-bottom:6px;">Browse</h3>
+        <p style="font-size:13px;color:var(--text2);line-height:1.6;">Search listings and find potential matches using smart filters</p>
+      </div>
+      <div class="card" style="padding:1.5rem;">
+        <div style="width:44px;height:44px;background:var(--green-soft);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:1rem;"><span class="svg-icon" style="color:var(--green);font-size:18px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path d="M208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 38.6 14.7 74.3 39.6 103.4c-3.5 9.4-8.7 17.7-14.2 24.7c-4.8 6.2-9.7 11-13.3 14.3c-1.8 1.6-3.3 2.9-4.3 3.7c-.5.4-.9.7-1.1.8l-.3.2c-4.6 3.1-6.4 8.8-4.4 13.9c2.1 5.2 7.2 8.4 12.7 7.8c3.1-.3 6.2-.7 9.3-1.3c3.1-.5 6.2-1.2 9.3-1.9c18.1-4.3 34.6-12.1 47.1-20.3c17.3 7.6 37.2 13.1 58.2 16.6c-9.4-14.4-14.8-31.3-14.8-49.3c0-2.9.1-5.7.3-8.5c-1.3-1.4-2.6-2.8-3.8-4.3zM432 480c21-3.5 40.9-9 58.2-16.6c12.5 8.2 29 16 47.1 20.3c3.1.7 6.2 1.4 9.3 1.9c3.1.6 6.2 1 9.3 1.3c5.5.6 10.6-2.6 12.7-7.8c2-5.1.2-10.8-4.4-13.9l-.3-.2c-.2-.1-.6-.4-1.1-.8c-1-.8-2.5-2-4.3-3.7c-3.6-3.3-8.5-8.1-13.3-14.3c-5.5-7-10.7-15.4-14.2-24.7c24.9-29 39.6-64.7 39.6-103.4c0-92.8-84.9-168.9-192.6-175.5c.4 5.1.6 10.3.6 15.5c0 88.4-72.6 160-162.3 175.5C200.3 416.1 312.3 480 432 480z"/></svg></span></div>
+        <h3 style="font-weight:700;font-size:16px;margin-bottom:6px;">Chat</h3>
+        <p style="font-size:13px;color:var(--text2);line-height:1.6;">Connect with finders/reporters and arrange a safe return</p>
+      </div>
+    </div>
+ 
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+      <div>
+        <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:var(--text);">Recent listings</h2>
+        <p style="font-size:13px;color:var(--text2);margin-top:3px;">Latest reports from the community</p>
+      </div>
+      <button onclick="showPage('browse')" class="btn btn-ghost btn-sm">View All <span class="svg-icon" style="font-size:11px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg></span></button>
+    </div>
+    <div id="recentItems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;"></div>
+  </section>
+ 
+  <!-- CTA Banner -->
+  <section style="background:var(--text);padding:4rem 1.5rem;">
+    <div style="max-width:700px;margin:0 auto;text-align:center;">
+      <h2 style="font-family:'Syne',sans-serif;font-weight:700;font-size:28px;color:var(--surface);margin-bottom:12px;">Ready to find your item?</h2>
+      <p style="color:var(--text3);font-size:15px;margin-bottom:2rem;">Join our community and help reunite people with their belongings</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button onclick="checkAuthAndRedirect('report','lost')"  class="btn btn-primary"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm0-384c13.3 0 24 10.7 24 24l0 112c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-112c0-13.3 10.7-24 24-24zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg></span> Report Lost</button>
+        <button onclick="checkAuthAndRedirect('report','found')" class="btn" style="background:rgba(255,255,255,0.1);color:var(--surface);border:1px solid rgba(255,255,255,0.2);"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/></svg></span> Report Found</button>
+      </div>
+    </div>
+  </section>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     BROWSE PAGE
+═══════════════════════════════════════════════════════════ -->
+<div id="browsePage" class="page">
+  <div style="max-width:1400px;margin:0 auto;padding:2rem 1.5rem;">
+    <div style="margin-bottom:1.5rem;">
+      <h1 style="font-family:'Syne',sans-serif;font-weight:700;font-size:26px;color:var(--text);">Browse items</h1>
+      <p style="font-size:13px;color:var(--text2);margin-top:4px;">Search and filter all reported items</p>
+    </div>
+ 
+    <!-- Filters -->
+    <div class="card" style="padding:1.25rem;margin-bottom:1.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3 style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;"><span class="svg-icon" style="color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm73.3-48C253 51.7 224.8 32 192 32s-61 19.7-73.3 48L32 80C14.3 80 0 94.3 0 112s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 144c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 80z"/></svg></span> Filters</h3>
+        <button onclick="clearFilters()" style="font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;font-weight:600;">Clear All</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+        <div style="position:relative;">
+          <span class="svg-icon" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:12px;z-index:1;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg></span>
+          <input type="text" id="filterSearch" placeholder="Search..." style="padding-left:32px;" oninput="applyFilters()">
+        </div>
+        <select id="filterType" onchange="applyFilters()">
+          <option value="">All Types</option>
+          <option value="lost">Lost</option>
+          <option value="found">Found</option>
+        </select>
+        <select id="filterCategory" onchange="applyFilters()">
+          <option value="">All Categories</option>
+          <option value="electronics">Electronics</option>
+          <option value="documents">Documents</option>
+          <option value="jewelry">Jewelry</option>
+          <option value="clothing">Clothing</option>
+          <option value="bags">Bags</option>
+          <option value="keys">Keys</option>
+          <option value="pets">Pets</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="filterDate" onchange="applyFilters()">
+          <option value="">All Time</option>
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+        </select>
+      </div>
+    </div>
+ 
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <p style="font-size:13px;color:var(--text2);"><span id="resultsCount" style="font-weight:700;color:var(--text);">0</span> items found</p>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;color:var(--text2);">Sort:</span>
+        <select id="sortBy" style="width:auto;font-size:13px;padding:7px 30px 7px 10px;" onchange="applyFilters()">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="title">A-Z</option>
+        </select>
+      </div>
+    </div>
+ 
+    <div id="browseItems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;"></div>
+ 
+    <div id="emptyState" style="display:none;text-align:center;padding:4rem 0;">
+      <div style="width:72px;height:72px;background:var(--surface2);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+        <span class="svg-icon" style="font-size:28px;color:var(--text3);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></svg></span>
+      </div>
+      <h3 style="font-weight:700;font-size:18px;margin-bottom:8px;">No items found</h3>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:1.5rem;">Try adjusting your filters</p>
+      <button onclick="clearFilters()" class="btn btn-primary btn-sm">Clear Filters</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     REPORT PAGE
+═══════════════════════════════════════════════════════════ -->
+<div id="reportPage" class="page">
+  <div style="max-width:720px;margin:0 auto;padding:2rem 1.5rem;">
+    <div style="text-align:center;margin-bottom:2rem;">
+      <h1 style="font-family:'Syne',sans-serif;font-weight:700;font-size:26px;color:var(--text);">Report an item</h1>
+      <p style="font-size:14px;color:var(--text2);margin-top:6px;">Help reunite lost items with their owners</p>
+    </div>
+ 
+    <form id="reportForm" onsubmit="submitReport(event)" class="card" style="padding:2rem;">
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+ 
+        <!-- Type selector -->
+        <div>
+          <label style="font-size:13px;font-weight:700;color:var(--text);display:block;margin-bottom:10px;">What are you reporting?</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <label class="type-opt">
+              <input type="radio" name="type" value="lost" required>
+              <div class="type-opt-label">
+                <span class="svg-icon" style="font-size:28px;color:var(--red);margin-bottom:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm0-384c13.3 0 24 10.7 24 24l0 112c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-112c0-13.3 10.7-24 24-24zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg></span>
+                <span style="font-weight:700;font-size:14px;">Lost Item</span>
+                <span style="font-size:12px;color:var(--text2);margin-top:2px;">I lost something</span>
+              </div>
+            </label>
+            <label class="type-opt">
+              <input type="radio" name="type" value="found" required>
+              <div class="type-opt-label">
+                <span class="svg-icon" style="font-size:28px;color:var(--green);margin-bottom:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/></svg></span>
+                <span style="font-weight:700;font-size:14px;">Found Item</span>
+                <span style="font-size:12px;color:var(--text2);margin-top:2px;">I found something</span>
+              </div>
+            </label>
+          </div>
+        </div>
+ 
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Item Title</label>
+          <input type="text" id="title" placeholder="e.g., Black iPhone 14 Pro" required minlength="3">
+        </div>
+ 
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Category</label>
+          <select id="category" required>
+            <option value="">Select a category</option>
+            <option value="electronics">📱 Electronics</option>
+            <option value="documents">📄 Documents &amp; IDs</option>
+            <option value="jewelry">💍 Jewelry</option>
+            <option value="clothing">👕 Clothing</option>
+            <option value="bags">👜 Bags &amp; Wallets</option>
+            <option value="keys">🔑 Keys</option>
+            <option value="pets">🐾 Pets</option>
+            <option value="other">📦 Other</option>
+          </select>
+        </div>
+ 
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Description</label>
+          <textarea id="description" rows="4" placeholder="Describe the item in detail, including unique features..." required minlength="20"></textarea>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-top:4px;">
+            <span>Include distinguishing features</span>
+            <span><span id="charCount">0</span>/1000</span>
+          </div>
+        </div>
+ 
+        <!-- Photo tips -->
+        <div style="background:var(--accent2-soft);border-left:3px solid var(--accent2);border-radius:8px;padding:1rem;">
+          <h4 style="font-weight:700;font-size:13px;color:var(--accent2);margin-bottom:8px;display:flex;align-items:center;gap:6px;"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0L362.9 64.8C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg></span> Photo Tips</h4>
+          <ul style="font-size:12px;color:var(--text2);line-height:1.8;list-style:none;padding:0;margin:0;">
+            <li>✓ Clear, well-lit photos from multiple angles</li>
+            <li>✓ Show distinctive features and markings</li>
+            <li>✓ Include size reference if possible</li>
+            <li>✓ Upload up to 10 images</li>
+          </ul>
+        </div>
+ 
+        <!-- Upload zone -->
+        <div>
+          <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:8px;">Upload Photos</label>
+          <div class="upload-zone" id="uploadZone"
+            ondrop="handleDrop(event)"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            onclick="document.getElementById('imageInput').click()">
+            <span class="svg-icon" style="font-size:28px;color:var(--text3);display:block;margin-bottom:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path d="M144 480C64.5 480 0 415.5 0 336c0-62.8 40.2-116.2 96.2-135.9c-.1-2.7-.2-5.4-.2-8.1c0-88.4 71.6-160 160-160c59.3 0 111 32.2 138.7 80.2C409.9 102 428.3 96 448 96c53 0 96 43 96 96c0 12.2-2.3 23.8-6.4 34.6C596 238.4 640 290.1 640 352c0 70.7-57.3 128-128 128l-368 0zm79-167l80 80c9.4 9.4 24.6 9.4 33.9 0l80-80c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-39 39L344 184c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 134.1-39-39c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9z"/></svg></span>
+            <p style="font-weight:600;font-size:14px;color:var(--text);">Drag &amp; drop or click to browse</p>
+            <p style="font-size:12px;color:var(--text3);margin-top:4px;">PNG, JPG • Up to 10 images</p>
+            <input type="file" id="imageInput" multiple accept="image/*" style="display:none;" onchange="handleImageSelect(event)">
+          </div>
+        </div>
+ 
+        <div id="imagePreviewContainer" style="display:none;">
+          <h4 style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;">
+            Uploaded Images (<span id="imageCount">0</span>/10)
+          </h4>
+          <div class="img-gallery" id="imageGallery"></div>
+        </div>
+ 
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Location</label>
+            <input type="text" id="location" placeholder="e.g., Connaught Place, New Delhi" required>
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Date</label>
+            <input type="date" id="date" required>
+          </div>
+        </div>
+ 
+        <!-- Contact info -->
+        <div style="border-top:1px solid var(--border);padding-top:1.25rem;">
+          <h3 style="font-weight:700;font-size:15px;margin-bottom:1rem;display:flex;align-items:center;gap:6px;">
+            <span class="svg-icon" style="color:var(--accent);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304l-91.4 0z"/></svg></span> Contact Information
+          </h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Full Name</label>
+              <input type="text" id="contactName" placeholder="Your name" required>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Email</label>
+              <input type="email" id="contactEmail" placeholder="email@example.com" required>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;color:var(--text2);display:block;margin-bottom:6px;">Phone (Optional)</label>
+              <input type="tel" id="contactPhone" placeholder="+91 98765 43210">
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <div style="display:flex;gap:10px;margin-top:1.5rem;">
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480l0-83.6c0-4 1.5-7.8 4.2-10.8L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"/></svg></span> Submit Report</button>
+        <button type="reset"  onclick="resetForm()"  class="btn btn-ghost"   style="flex:1;justify-content:center;"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M125.7 160H176c17.7 0 32 14.3 32 32s-14.3 32-32 32H48c-17.7 0-32-14.3-32-32V64c0-17.7 14.3-32 32-32s32 14.3 32 32v51.2L97.6 97.6c87.5-87.5 229.3-87.5 316.8 0s87.5 229.3 0 316.8s-229.3 87.5-316.8 0c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0c62.5 62.5 163.8 62.5 226.3 0s62.5-163.8 0-226.3s-163.8-62.5-226.3 0L125.7 160z"/></svg></span> Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     DASHBOARD PAGE
+═══════════════════════════════════════════════════════════ -->
+<div id="dashboardPage" class="page">
+  <div style="max-width:1200px;margin:0 auto;padding:2rem 1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-family:'Syne',sans-serif;font-weight:700;font-size:26px;color:var(--text);" id="dashWelcome">Dashboard</h1>
+        <p style="font-size:13px;color:var(--text2);margin-top:4px;">Your activity and community overview</p>
+      </div>
+      <button onclick="showPage('report')" class="btn btn-primary btn-sm"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"/></svg></span> New Report</button>
+    </div>
+ 
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:1.5rem;" id="dashStats"></div>
+ 
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:1.5rem;">
+      <!-- Category chart -->
+      <div class="card" style="padding:1.5rem;">
+        <h3 style="font-weight:700;font-size:15px;margin-bottom:1.25rem;display:flex;align-items:center;gap:6px;">
+          <span class="svg-icon" style="color:var(--accent);font-size:14px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M32 32c17.7 0 32 14.3 32 32l0 336 336 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 464c-17.7 0-32-14.3-32-32L0 64C0 46.3 14.3 32 32 32zm96 208c0-17.7 14.3-32 32-32l0 128c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-128zm128-64c17.7 0 32 14.3 32 32l0 160c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-160c0-17.7 14.3-32 32-32zm96-96c17.7 0 32 14.3 32 32l0 256c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32z"/></svg></span> Items by Category
+        </h3>
+        <div id="categoryChart" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+ 
+      <!-- Donut chart -->
+      <div class="card" style="padding:1.5rem;">
+        <h3 style="font-weight:700;font-size:15px;margin-bottom:1.25rem;display:flex;align-items:center;gap:6px;">
+          <span class="svg-icon" style="color:var(--accent);font-size:14px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M304 240l0-223.4c0-9 7-16.6 16-16.6C443.7 0 544 100.3 544 224c0 9-7.6 16-16.6 16L304 240zM32 272C32 150.7 122.1 50.3 239 34.3c9.2-1.3 17 6.1 17 15.4L256 288 412.5 444.5c6.7 6.7 6.2 17.7-1.5 23.1C371.8 495.6 323.8 512 272 512C139.5 512 32 404.6 32 272zm526.4 16c9.3 0 16.6 7.8 15.4 17c-7.7 55.9-34.6 105.6-73.9 142.3c-6 5.6-15.4 5.2-21.2-.8L320 288l238.4 0z"/></svg></span> Lost vs Found
+        </h3>
+        <div style="display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap;">
+          <div style="text-align:center;">
+            <svg width="120" height="120" viewBox="0 0 120 120" id="donutChart">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--border)" stroke-width="16"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--red)"   stroke-width="16" stroke-dasharray="0 289" id="donutLost"  stroke-linecap="round" transform="rotate(-90 60 60)" style="transition:stroke-dasharray 0.8s ease;"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--green)" stroke-width="16" stroke-dasharray="0 289" id="donutFound" stroke-linecap="round" transform="rotate(-90 60 60)" style="transition:stroke-dasharray 0.8s ease;"/>
+            </svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:var(--red);flex-shrink:0;"></div>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text);">Lost</div>
+                <div style="font-size:12px;color:var(--text2);" id="donutLostPct">0%</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:12px;height:12px;border-radius:3px;background:var(--green);flex-shrink:0;"></div>
+              <div>
+                <div style="font-size:13px;font-weight:600;color:var(--text);">Found</div>
+                <div style="font-size:12px;color:var(--text2);" id="donutFoundPct">0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:16px;">
+      <!-- My reports -->
+      <div class="card" style="padding:1.5rem;">
+        <h3 style="font-weight:700;font-size:15px;margin-bottom:1.25rem;display:flex;align-items:center;gap:6px;">
+          <span class="svg-icon" style="color:var(--accent);font-size:14px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M40 48C26.7 48 16 58.7 16 72l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24L40 48zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 224zM16 232l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zM192 384c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 384zM16 392l0 48c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24l0-48c0-13.3-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24z"/></svg></span> My Reports
+        </h3>
+        <div id="myItemsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div id="noMyItems" style="text-align:center;padding:2rem 0;display:none;">
+          <span class="svg-icon" style="font-size:28px;color:var(--text3);display:block;margin-bottom:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M121 32C91.6 32 66 52 58.9 80.5L1.9 308.4C.6 313.5 0 318.7 0 324l0 92c0 53 43 96 96 96l320 0c53 0 96-43 96-96l0-92c0-5.3-.6-10.5-1.9-15.6l-57-227.9C446 52 420.4 32 391 32L121 32zm0 64l270 0 48.2 192L384 288c-26.5 0-48 21.5-48 48l0 16-160 0 0-16c0-26.5-21.5-48-48-48l-55.2 0L121 96z"/></svg></span>
+          <p style="font-size:13px;color:var(--text2);">You haven't reported any items yet</p>
+          <button onclick="showPage('report')" class="btn btn-primary btn-sm" style="margin-top:12px;">Report Item</button>
+        </div>
+      </div>
+ 
+      <!-- Recent activity -->
+      <div class="card" style="padding:1.5rem;">
+        <h3 style="font-weight:700;font-size:15px;margin-bottom:1.25rem;display:flex;align-items:center;gap:6px;">
+          <span class="svg-icon" style="color:var(--accent);font-size:14px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 0a256 256 0 1 1 0 512A256 256 0 1 1 256 0zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.5 33.3-6.5s4.5-25.9-6.5-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/></svg></span> Recent Activity
+        </h3>
+        <div id="recentActivity" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     MESSAGES PAGE
+═══════════════════════════════════════════════════════════ -->
+<div id="messagesPage" class="page">
+  <div style="max-width:1000px;margin:0 auto;padding:2rem 1.5rem;">
+    <div style="margin-bottom:1.5rem;">
+      <h1 style="font-family:'Syne',sans-serif;font-weight:700;font-size:26px;color:var(--text);">Messages</h1>
+      <p style="font-size:13px;color:var(--text2);margin-top:4px;">Chat with reporters and finders</p>
+    </div>
+ 
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:16px;">
+      <!-- Conversation list -->
+      <div>
+        <div id="chatList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div id="noChatState" style="text-align:center;padding:2rem 0;">
+          <span class="svg-icon" style="font-size:32px;color:var(--text3);display:block;margin-bottom:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M121 32C91.6 32 66 52 58.9 80.5L1.9 308.4C.6 313.5 0 318.7 0 324l0 92c0 53 43 96 96 96l320 0c53 0 96-43 96-96l0-92c0-5.3-.6-10.5-1.9-15.6l-57-227.9C446 52 420.4 32 391 32L121 32zm0 64l270 0 48.2 192L384 288c-26.5 0-48 21.5-48 48l0 16-160 0 0-16c0-26.5-21.5-48-48-48l-55.2 0L121 96z"/></svg></span>
+          <p style="font-size:13px;color:var(--text2);">No conversations yet</p>
+        </div>
+      </div>
+ 
+      <!-- Chat window -->
+      <div>
+        <div id="chatWindow" style="display:none;">
+          <div class="card" style="display:flex;flex-direction:column;height:580px;overflow:hidden;">
+            <div style="background:var(--accent);padding:1rem 1.25rem;">
+              <h3 id="chatTitle"    style="font-weight:700;font-size:15px;color:white;"></h3>
+              <p  id="chatSubtitle" style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px;"></p>
+            </div>
+            <div id="chatMessages" style="flex:1;overflow-y:auto;padding:1rem;"></div>
+ 
+            <!-- Quick replies -->
+            <div style="border-top:1px solid var(--border);padding:8px 12px;background:var(--surface2);display:flex;flex-wrap:wrap;gap:6px;">
+              <button onclick="insertTemplate('Is this item still available?')"     style="font-size:11px;padding:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text2);">Is this available?</button>
+              <button onclick="insertTemplate('Can you provide more details?')"     style="font-size:11px;padding:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text2);">More details?</button>
+              <button onclick="insertTemplate('When can we meet?')"                 style="font-size:11px;padding:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text2);">When to meet?</button>
+            </div>
+ 
+            <!-- Input -->
+            <div style="padding:12px;background:var(--surface);">
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="messageInput" placeholder="Type a message..." style="flex:1;" onkeypress="handleMsgKeypress(event)">
+                <button onclick="sendMessage()" class="btn btn-primary" style="padding:10px 16px;">
+                  <span class="svg-icon" style="font-size:13px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480l0-83.6c0-4 1.5-7.8 4.2-10.8L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3.3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"/></svg></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+ 
+        <div id="selectChatState" style="display:flex;align-items:center;justify-content:center;height:580px;">
+          <div style="text-align:center;">
+            <span class="svg-icon" style="font-size:52px;color:var(--text3);display:block;margin-bottom:12px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><path d="M208 352c114.9 0 208-78.8 208-176S322.9 0 208 0S0 78.8 0 176c0 38.6 14.7 74.3 39.6 103.4c-3.5 9.4-8.7 17.7-14.2 24.7c-4.8 6.2-9.7 11-13.3 14.3c-1.8 1.6-3.3 2.9-4.3 3.7c-.5.4-.9.7-1.1.8l-.3.2c-4.6 3.1-6.4 8.8-4.4 13.9c2.1 5.2 7.2 8.4 12.7 7.8c3.1-.3 6.2-.7 9.3-1.3c3.1-.5 6.2-1.2 9.3-1.9c18.1-4.3 34.6-12.1 47.1-20.3c17.3 7.6 37.2 13.1 58.2 16.6c-9.4-14.4-14.8-31.3-14.8-49.3c0-2.9.1-5.7.3-8.5c-1.3-1.4-2.6-2.8-3.8-4.3zM432 480c21-3.5 40.9-9 58.2-16.6c12.5 8.2 29 16 47.1 20.3c3.1.7 6.2 1.4 9.3 1.9c3.1.6 6.2 1 9.3 1.3c5.5.6 10.6-2.6 12.7-7.8c2-5.1.2-10.8-4.4-13.9l-.3-.2c-.2-.1-.6-.4-1.1-.8c-1-.8-2.5-2-4.3-3.7c-3.6-3.3-8.5-8.1-13.3-14.3c-5.5-7-10.7-15.4-14.2-24.7c24.9-29 39.6-64.7 39.6-103.4c0-92.8-84.9-168.9-192.6-175.5c.4 5.1.6 10.3.6 15.5c0 88.4-72.6 160-162.3 175.5C200.3 416.1 312.3 480 432 480z"/></svg></span>
+            <p style="font-size:15px;color:var(--text2);">Select a conversation</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     ITEM DETAIL MODAL
+═══════════════════════════════════════════════════════════ -->
+<div id="itemModal" class="modal">
+  <div class="modal-backdrop" onclick="closeModal()"></div>
+  <div class="modal-content" id="modalContent"></div>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     TOAST
+═══════════════════════════════════════════════════════════ -->
+<div id="toast" class="toast">
+  <span class="svg-icon" id="toastIcon" style="color:var(--green);font-size:16px;flex-shrink:0;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/></svg></span>
+  <span id="toastMessage" style="font-size:14px;font-weight:500;color:var(--text);">Success</span>
+</div>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════════ -->
+<footer style="background:var(--surface);border-top:1px solid var(--border);padding:3rem 1.5rem;">
+  <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:2rem;">
+    <div style="grid-column:span 2;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="logo-icon"><span class="svg-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><path d="M302.8 312C334.9 271.9 408 174.6 408 120C408 53.7 354.3 0 288 0S168 53.7 168 120c0 54.6 73.1 151.9 105.2 192c7.7 9.6 22 9.6 29.6 0zM288 168a40 40 0 1 1 0-80 40 40 0 1 1 0 80zM1.2 456.9C-4.9 446.7 2.4 432 16 432H128v32 16H16c-5.9 0-11.4-3.2-14.8-8l-1.1-2 1.1 2 .9 1.4-.9-1.4zM128 464v-32h64-64zm336 0v32H256v-32h208zM464 432h112c13.6 0 20.9 14.7 14.8 24.9L576 464H464v-32z"/></svg></span></div>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--text);">LostFound</span>
+      </div>
+      <p style="font-size:13px;color:var(--text2);max-width:280px;line-height:1.6;">
+        Helping communities reunite lost items with their owners through a simple, secure platform.
+      </p>
+    </div>
+    <div>
+      <h4 style="font-weight:700;font-size:13px;margin-bottom:12px;color:var(--text);">Quick Links</h4>
+      <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;">
+        <li><button onclick="showPage('home')"   style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Home</button></li>
+        <li><button onclick="showPage('browse')" style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Browse</button></li>
+        <li><button onclick="showPage('report')" style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Report</button></li>
+      </ul>
+    </div>
+    <div>
+      <h4 style="font-weight:700;font-size:13px;margin-bottom:12px;color:var(--text);">Categories</h4>
+      <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;">
+        <li><button onclick="filterByCategory('electronics')" style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Electronics</button></li>
+        <li><button onclick="filterByCategory('jewelry')"     style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Jewelry</button></li>
+        <li><button onclick="filterByCategory('pets')"        style="font-size:13px;color:var(--text2);background:none;border:none;cursor:pointer;padding:0;">Pets</button></li>
+      </ul>
+    </div>
+  </div>
+  <div style="border-top:1px solid var(--border);margin-top:2rem;padding-top:1.5rem;text-align:center;">
+    <p style="font-size:12px;color:var(--text3);">© 2025 LostFound. All rights reserved.</p>
+  </div>
+</footer>
+ 
+<!-- ═══════════════════════════════════════════════════════════
+     SCRIPTS  (db.js must come before app.js)
+═══════════════════════════════════════════════════════════ -->
+<script src="db.js"></script>
+<script src="app.js"></script>
+ 
+</body>
+</html>
+ 
